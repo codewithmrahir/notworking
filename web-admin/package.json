@@ -1,0 +1,12 @@
+{
+  "name": "minitv-admin-panel",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Standalone Firebase-free MiniTV Web Admin Panel and Device Sync API",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

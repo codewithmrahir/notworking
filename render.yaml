@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: minitv-web-admin
+    runtime: node
+    rootDir: web-admin
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    healthCheckPath: /api/health

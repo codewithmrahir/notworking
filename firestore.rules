@@ -1,0 +1,260 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        (
+          request.auth.token.email in ['firebase7248@gmail.com', 'maheshambaliya72@gmail.com'] ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidAppSettings(data) {
+      return data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 64 &&
+        data.planPriceInr is int && data.planPriceInr >= 0 && data.planPriceInr <= 100000 &&
+        data.planDurationDays is int && data.planDurationDays >= 1 && data.planDurationDays <= 3650 &&
+        (!('upiId' in data) || (data.upiId is string && data.upiId.size() <= 100)) &&
+        (!('upiMerchantName' in data) || (data.upiMerchantName is string && data.upiMerchantName.size() <= 80)) &&
+        data.lockEnabled is bool &&
+        data.noticeEnabled is bool &&
+        (!('noticeText' in data) || (data.noticeText is string && data.noticeText.size() <= 500)) &&
+        (!('channelFeedUrl' in data) || (data.channelFeedUrl is string && data.channelFeedUrl.size() <= 400)) &&
+        data.includeDefaultFeed is bool &&
+        data.playerAutoRetry is bool &&
+        data.playerDefaultQuality is string && data.playerDefaultQuality.size() >= 1 && data.playerDefaultQuality.size() <= 24 &&
+        (!('playerUserAgent' in data) || (data.playerUserAgent is string && data.playerUserAgent.size() <= 250)) &&
+        data.updateEnabled is bool &&
+        data.updateVersionCode is int && data.updateVersionCode >= 1 && data.updateVersionCode <= 1000000 &&
+        data.updateVersionName is string && data.updateVersionName.size() >= 1 && data.updateVersionName.size() <= 32 &&
+        data.updateForce is bool &&
+        (!('updateTitle' in data) || (data.updateTitle is string && data.updateTitle.size() <= 80)) &&
+        (!('updateWhatsNew' in data) || (data.updateWhatsNew is string && data.updateWhatsNew.size() <= 500)) &&
+        (!('updateMessage' in data) || (data.updateMessage is string && data.updateMessage.size() <= 500)) &&
+        (!('updateUrl' in data) || (data.updateUrl is string && data.updateUrl.size() <= 400)) &&
+        (!('updateButtonText' in data) || (data.updateButtonText is string && data.updateButtonText.size() <= 40));
+    }
+
+    function isValidPlaylist(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.url is string && data.url.size() >= 8 && data.url.size() <= 400 &&
+        data.enabled is bool;
+    }
+
+    function isValidUserSubscription(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.email is string && data.email.size() <= 160 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+        (!('deviceId' in data) || (data.deviceId is string && data.deviceId.size() <= 128)) &&
+        (!('ipAddress' in data) || (data.ipAddress is string && data.ipAddress.size() <= 64)) &&
+        (!('deviceModel' in data) || (data.deviceModel is string && data.deviceModel.size() <= 100)) &&
+        (!('androidVersion' in data) || (data.androidVersion is string && data.androidVersion.size() <= 32)) &&
+        (!('appVersionCode' in data) || (data.appVersionCode is int && data.appVersionCode >= 1 && data.appVersionCode <= 1000000)) &&
+        (!('appVersionName' in data) || (data.appVersionName is string && data.appVersionName.size() <= 32)) &&
+        data.planStatus in ['free', 'pending', 'active', 'expired'] &&
+        (!('planName' in data) || (data.planName is string && data.planName.size() <= 64)) &&
+        (!('planPriceInr' in data) || (data.planPriceInr is int && data.planPriceInr >= 0 && data.planPriceInr <= 100000)) &&
+        (!('utrReference' in data) || (data.utrReference is string && data.utrReference.size() <= 64)) &&
+        (!('planStartedAt' in data) || data.planStartedAt == null || data.planStartedAt is timestamp) &&
+        (!('planExpiresAt' in data) || data.planExpiresAt == null || data.planExpiresAt is timestamp) &&
+        (!('lastActiveAt' in data) || data.lastActiveAt == null || data.lastActiveAt is timestamp);
+    }
+
+    function isValidBlockedDevice(data) {
+      return data.targetValue is string && data.targetValue.size() >= 1 && data.targetValue.size() <= 128 &&
+        data.targetType in ['uid', 'device', 'ip'] &&
+        data.reason is string && data.reason.size() <= 200 &&
+        data.durationDays is int && data.durationDays >= 0 && data.durationDays <= 3650 &&
+        (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is timestamp);
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'app_config' && isSignedIn();
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'app_config' &&
+        isValidAppSettings(incoming()) &&
+        incoming().keys().hasAll([
+          'planName', 'planPriceInr', 'planDurationDays', 'lockEnabled',
+          'noticeEnabled', 'includeDefaultFeed', 'playerAutoRetry',
+          'playerDefaultQuality', 'updateEnabled', 'updateVersionCode',
+          'updateVersionName', 'updateForce', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'planName', 'planPriceInr', 'planDurationDays', 'upiId', 'upiMerchantName',
+          'lockEnabled', 'noticeEnabled', 'noticeText', 'channelFeedUrl',
+          'includeDefaultFeed', 'playerAutoRetry', 'playerDefaultQuality',
+          'playerUserAgent', 'updateEnabled', 'updateVersionCode',
+          'updateVersionName', 'updateForce', 'updateTitle', 'updateWhatsNew',
+          'updateMessage', 'updateUrl', 'updateButtonText', 'updatedAt'
+        ]) &&
+        incoming().updatedAt is timestamp &&
+        incoming().updatedAt <= request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'app_config' &&
+        isValidAppSettings(incoming()) &&
+        incoming().updatedAt is timestamp &&
+        incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'planName', 'planPriceInr', 'planDurationDays', 'upiId', 'upiMerchantName',
+          'lockEnabled', 'noticeEnabled', 'noticeText', 'channelFeedUrl',
+          'includeDefaultFeed', 'playerAutoRetry', 'playerDefaultQuality',
+          'playerUserAgent', 'updateEnabled', 'updateVersionCode',
+          'updateVersionName', 'updateForce', 'updateTitle', 'updateWhatsNew',
+          'updateMessage', 'updateUrl', 'updateButtonText', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    match /playlists/{playlistId} {
+      allow get: if isValidId(playlistId) && (isAdmin() || (isSignedIn() && (resource == null || resource.data.enabled == true)));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.enabled == true);
+
+      allow create: if isAdmin() &&
+        isValidId(playlistId) &&
+        isValidPlaylist(incoming()) &&
+        incoming().keys().hasAll(['name', 'url', 'enabled', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'url', 'enabled', 'createdAt', 'updatedAt']) &&
+        incoming().createdAt is timestamp &&
+        incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp &&
+        incoming().updatedAt <= request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(playlistId) &&
+        isValidPlaylist(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp &&
+        incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'url', 'enabled', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(playlistId);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserSubscription(incoming()) &&
+        incoming().userId == userId &&
+        incoming().keys().hasAll(['userId', 'email', 'planStatus', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'email', 'displayName', 'deviceId', 'ipAddress', 'deviceModel',
+          'androidVersion', 'appVersionCode', 'appVersionName',
+          'planStatus', 'planName', 'planPriceInr', 'utrReference',
+          'planStartedAt', 'planExpiresAt', 'lastActiveAt', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt is timestamp &&
+        incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp &&
+        incoming().updatedAt <= request.time &&
+        (
+          isAdmin() ||
+          (
+            request.auth.uid == userId &&
+            incoming().planStatus == 'free' &&
+            (!('planStartedAt' in incoming()) || incoming().planStartedAt == null) &&
+            (!('planExpiresAt' in incoming()) || incoming().planExpiresAt == null)
+          )
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserSubscription(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt is timestamp &&
+        incoming().updatedAt <= request.time &&
+        (
+          isAdmin() ||
+          (
+            request.auth.uid == userId &&
+            (
+              // Action 1: Sync profile / device telemetry (cannot touch planStatus or expiry)
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'email', 'displayName', 'deviceId', 'ipAddress', 'deviceModel',
+                'androidVersion', 'appVersionCode', 'appVersionName',
+                'lastActiveAt', 'updatedAt'
+              ]) ||
+              // Action 2: Submit UTR payment verification request
+              (
+                incoming().planStatus == 'pending' &&
+                existing().planStatus != 'active' &&
+                'utrReference' in incoming() &&
+                incoming().utrReference is string &&
+                incoming().utrReference.size() >= 6 &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'planStatus', 'planName', 'planPriceInr', 'utrReference',
+                  'lastActiveAt', 'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /blocked_devices/{banId} {
+      allow get: if isValidId(banId) && (
+        isAdmin() ||
+        (isSignedIn() && (banId == request.auth.uid || resource == null || resource.data.targetValue == request.auth.uid || resource.data.targetType in ['device', 'ip']))
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.targetValue == request.auth.uid);
+
+      allow create: if isAdmin() &&
+        isValidId(banId) &&
+        isValidBlockedDevice(incoming()) &&
+        incoming().keys().hasAll(['targetValue', 'targetType', 'reason', 'durationDays', 'bannedAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['targetValue', 'targetType', 'reason', 'durationDays', 'bannedAt', 'expiresAt', 'updatedAt']) &&
+        incoming().bannedAt is timestamp &&
+        incoming().bannedAt <= request.time &&
+        incoming().updatedAt is timestamp &&
+        incoming().updatedAt <= request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(banId) &&
+        isValidBlockedDevice(incoming()) &&
+        incoming().bannedAt == existing().bannedAt &&
+        incoming().updatedAt is timestamp &&
+        incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'targetValue', 'targetType', 'reason', 'durationDays', 'expiresAt', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(banId);
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isSignedIn() && (request.auth.uid == adminUid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

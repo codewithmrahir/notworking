@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global application settings managed by Admin Panel including playlists feed, update popup, marquee notices, player settings, and subscription config.",
+      "type": "object",
+      "properties": {
+        "planName": { "type": "string", "description": "Subscription plan title" },
+        "planPriceInr": { "type": "integer", "description": "Subscription price in INR" },
+        "planDurationDays": { "type": "integer", "description": "Plan validity in days" },
+        "upiId": { "type": "string", "description": "Admin UPI ID for payments" },
+        "upiMerchantName": { "type": "string", "description": "UPI merchant display name" },
+        "lockEnabled": { "type": "boolean", "description": "Whether channels require an active subscription" },
+        "noticeEnabled": { "type": "boolean", "description": "Whether the notice banner is visible" },
+        "noticeText": { "type": "string", "description": "Notice banner marquee text" },
+        "channelFeedUrl": { "type": "string", "description": "Optional primary channel feed URL" },
+        "includeDefaultFeed": { "type": "boolean", "description": "Whether to load the primary channel feed URL" },
+        "playerAutoRetry": { "type": "boolean", "description": "Enable automatic ExoPlayer retry on playback errors" },
+        "playerDefaultQuality": { "type": "string", "description": "Default player resolution preference" },
+        "playerUserAgent": { "type": "string", "description": "Optional default User-Agent header" },
+        "updateEnabled": { "type": "boolean", "description": "Whether the app update popup is active" },
+        "updateVersionCode": { "type": "integer", "description": "Target Android versionCode" },
+        "updateVersionName": { "type": "string", "description": "Target versionName label" },
+        "updateForce": { "type": "boolean", "description": "Force update (blocks dismiss)" },
+        "updateTitle": { "type": "string", "description": "Update dialog title" },
+        "updateWhatsNew": { "type": "string", "description": "Changelog summary" },
+        "updateMessage": { "type": "string", "description": "Update dialog message body" },
+        "updateUrl": { "type": "string", "description": "APK or Telegram download URL" },
+        "updateButtonText": { "type": "string", "description": "Primary update CTA button text" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "planName",
+        "planPriceInr",
+        "planDurationDays",
+        "lockEnabled",
+        "noticeEnabled",
+        "includeDefaultFeed",
+        "playerAutoRetry",
+        "playerDefaultQuality",
+        "updateEnabled",
+        "updateVersionCode",
+        "updateVersionName",
+        "updateForce",
+        "updatedAt"
+      ]
+    },
+    "Playlist": {
+      "title": "Playlist",
+      "description": "Custom JSON/M3U/M3U8 playlist managed by Admin Panel.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Display name of the playlist" },
+        "url": { "type": "string", "description": "HTTPS/HTTP URL of playlist" },
+        "enabled": { "type": "boolean", "description": "Whether playlist is active in app" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["name", "url", "enabled", "createdAt", "updatedAt"]
+    },
+    "UserSubscription": {
+      "title": "UserSubscription",
+      "description": "Signed-in user profile, device telemetry, UTR payment request, and subscription state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "description": "Google account email" },
+        "displayName": { "type": "string", "description": "Google display name" },
+        "deviceId": { "type": "string", "description": "Android hardware/install ID" },
+        "ipAddress": { "type": "string", "description": "Device public/local IP address" },
+        "deviceModel": { "type": "string", "description": "Device manufacturer and model" },
+        "androidVersion": { "type": "string", "description": "Android OS release" },
+        "appVersionCode": { "type": "integer", "description": "Installed app versionCode" },
+        "appVersionName": { "type": "string", "description": "Installed app versionName" },
+        "planStatus": { "type": "string", "enum": ["free", "pending", "active", "expired"], "description": "Current plan state" },
+        "planName": { "type": "string", "description": "Selected plan name" },
+        "planPriceInr": { "type": "integer", "description": "Plan price in INR" },
+        "utrReference": { "type": "string", "description": "UPI UTR transaction ID" },
+        "planStartedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when plan was activated" },
+        "planExpiresAt": { "type": "string", "format": "date-time", "description": "Plan expiration timestamp" },
+        "lastActiveAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last activity" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "email", "planStatus", "createdAt", "updatedAt"]
+    },
+    "BlockedDevice": {
+      "title": "BlockedDevice",
+      "description": "Security Shield ban record by UID or Device ID.",
+      "type": "object",
+      "properties": {
+        "targetValue": { "type": "string", "description": "Banned UID, Device ID, or IP address" },
+        "targetType": { "type": "string", "enum": ["uid", "device", "ip"], "description": "Target type" },
+        "reason": { "type": "string", "description": "Ban reason shown to user" },
+        "durationDays": { "type": "integer", "description": "0 for permanent, >0 for temporary days" },
+        "bannedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "expiresAt": { "type": "string", "format": "date-time", "description": "Optional ban expiration timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["targetValue", "targetType", "reason", "durationDays", "bannedAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Additional admin UID allowlist document.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Admin Google email" }
+      }
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Global admin-managed app settings (singleton document: app_config)"
+    },
+    "/playlists/{playlistId}": {
+      "schema": { "$ref": "#/entities/Playlist" },
+      "description": "Admin-managed channel playlists"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSubscription" },
+      "description": "Per-user subscription and device metadata keyed by Firebase Auth UID"
+    },
+    "/blocked_devices/{banId}": {
+      "schema": { "$ref": "#/entities/BlockedDevice" },
+      "description": "Security Shield bans managed by admins"
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Optional extra admin UID registry"
+    }
+  }
+}

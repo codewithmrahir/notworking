@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Mini Tv</string>
+    <string name="admin_server_url" translatable="false">http://10.0.2.2:8080</string>
+    <string name="signin_subtitle">Sign in with your User ID &amp; Password</string>
+    <string name="signin_hint_name">Your Name</string>
+    <string name="signin_hint_user_id">User ID</string>
+    <string name="signin_hint_password">Password</string>
+    <string name="signin_button">Sign In</string>
+    <string name="signin_configure_server">Set Web Admin Server URL</string>
+    <string name="cd_open_name_keyboard">Open keyboard for Your Name</string>
+    <string name="cd_open_userid_keyboard">Open keyboard for User ID</string>
+    <string name="cd_open_password_keyboard">Open keyboard for Password</string>
+    <string name="cd_toggle_password">Toggle password visibility</string>
+</resources>
